@@ -22,6 +22,10 @@ Our website first starts you off on the intro/start screen where you're able to 
 | Frontend Client -> Backend Server | POST /game/guess | Unknown | TEAM A | TBD |
 | Frontend Client -> Backend Server | POST /users | Unknown | TEAM A | TBD |
 | Frontend Client -> Backend Server | POST /users/history | Unknown | TEAM A | TBD |
+| Frontend Client -> Engine Module  | set_word_length(length: int)->None: | set_word_length(5) | TEAM B | TBD |
+| Frontend Client -> Engine Module  | evaluate_raw(raw: bytes)->bytes: | With constraint logic: {"guess": "bandy", "answer": "hands", "constraint": "ygggb", "known_letter_positions": "4xxxx", "known_absent_letters": "y"}, Without constraint logic: {"guess": "sandy", "answer": "token"}| TEAM B | TBD |
+| Frontend Client -> Engine Module  | is_valid(word): | is_valid("start") | TEAM B | TBD |
+| Frontend Client -> Engine Module  | is_valid_spanish(word): | is_valid("abren") | TEAM B | TBD | 
 
 ## Getting Started
 
@@ -29,6 +33,7 @@ Our website first starts you off on the intro/start screen where you're able to 
 
 * Nothing needs to be installed before running this, the only thing needed is a browser and the web address
 * The server needs to be spun up with the database active for data to be stored and displayed
+* pip install -r team-B/requirements.txt
 * (If any team needs to add more information please update accordingly)
 
 ### Executing program
@@ -53,7 +58,10 @@ Contributors names
 Put Names Here
 
 (Team B)
-Put Names Here
+Maggie Frisvold
+Christian Cunningham
+Trey Green
+Samuel Bajulaiye
 
 (Team C)
 Marco DeCesaris
