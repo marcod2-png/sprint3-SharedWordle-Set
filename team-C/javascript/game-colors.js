@@ -2,12 +2,12 @@
 (function () {
   "use strict";
 
+  if (new URLSearchParams(window.location.search).get("mode") === "human") return;
   if (!window.WordleCpu) return;
+  if (!window.WordleRenderer) return;
 
   var ORDINALS = ["th", "st", "nd", "rd"];
-  var RANK = { absent: 1, present: 2, correct: 3 };
   var FEEDBACK_CODE = { absent: "b", present: "y", correct: "g" };
-  var FEEDBACK_STATE = { b: "absent", y: "present", g: "correct" };
   var FLIP_STAGGER_MS = 300;
   var CPU_TYPE_DELAY_MS = 180;
   var FIRST_CPU_ROW = 1;
@@ -164,16 +164,8 @@
   }
 
   function decodeFeedback(feedback) {
-    if (Array.isArray(feedback)) return feedback;
-    if (typeof feedback !== "string" || feedback.length !== 5) return null;
-
-    var states = [];
-    for (var i = 0; i < feedback.length; i += 1) {
-      var state = FEEDBACK_STATE[feedback[i]];
-      if (!state) return null;
-      states.push(state);
-    }
-    return states;
+    var states = window.WordleRenderer.normalizeFeedback(feedback);
+    return states.length === 5 ? states : null;
   }
 
   function submitGameGuess(word) {
@@ -200,37 +192,23 @@
   }
 
   function paintKeys() {
-    var keys = document.querySelectorAll(".keyboard-Container button");
-    for (var i = 0; i < keys.length; i += 1) {
-      var letter = keys[i].textContent.trim().toLowerCase();
-      if (keyStates[letter]) keys[i].setAttribute("data-state", keyStates[letter]);
-    }
+    window.WordleRenderer.paintKeyboard(keyStates);
   }
 
   function restoreBoard() {
-    for (var rowIndex = 0; rowIndex < game.guesses.length; rowIndex += 1) {
-      var word = game.guesses[rowIndex];
-      var feedback = game.feedback[rowIndex];
-      var tiles = rows[rowIndex].querySelectorAll('[data-testid="tile"]');
-      for (var column = 0; column < tiles.length; column += 1) {
-        tiles[column].textContent = word[column].toUpperCase();
-        finishTile(tiles[column], word[column], feedback[column], column);
-      }
-    }
-    paintKeys();
+    var guesses = game.guesses.map(function (word, rowIndex) {
+      return { word: word, feedback: game.feedback[rowIndex] };
+    });
+    keyStates = window.WordleRenderer.renderGuesses(rows, guesses);
   }
 
   function finishTile(tile, letter, state, column) {
-    labelTile(tile, letter, state, column);
-    if (!keyStates[letter] || RANK[state] > RANK[keyStates[letter]]) keyStates[letter] = state;
+    window.WordleRenderer.applyTile(tile, letter, state, column);
+    window.WordleRenderer.mergeKeyState(keyStates, letter, state);
   }
 
   function labelTile(tile, letter, state, column) {
-    tile.setAttribute("data-state", state);
-    tile.setAttribute(
-      "aria-label",
-      ordinal(column + 1) + " letter, " + letter.toUpperCase() + ", " + state,
-    );
+    window.WordleRenderer.applyTile(tile, letter, state, column);
   }
 
   function typeWord(index, word, onComplete) {
@@ -384,6 +362,9 @@
       finish("none");
       return;
     }
+    document.dispatchEvent(new CustomEvent("wordle:cputyping", {
+      detail: { rowIndex: cpuRow },
+    }));
     typeWord(cpuRow, cpuGuess, function () {
       paintRow(cpuRow, cpuGuess, cpuFeedback, function () {
         if (cpuGuess === game.answer) {
@@ -466,7 +447,7 @@
         }));
       }
 
-      if (window.WordleInput && window.WordleInput.setRow) {
+      if (!finished && window.WordleInput && window.WordleInput.setRow) {
         window.WordleInput.setRow(nextRow, savedGame.draft || [], waitingForCpu);
       }
 

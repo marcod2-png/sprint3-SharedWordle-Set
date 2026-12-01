@@ -1,3 +1,14 @@
+/*Selected langauge is displayed under game title*/
+#game-language{
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+  color: black;
+  margin-top: 5px;
+  margin-bottom: 20px;
+}
+
+
 /* The 6x5 grid. */
 
 .board-container {
@@ -221,5 +232,26 @@
   40%,
   60% {
     transform: translateX(4px);
+  }
+}
+
+@media (max-width: 700px) {
+  .board-container {
+    padding: 8px 0;
+    overflow: visible;
+  }
+
+  .board {
+    width: min(350px, calc(100vw - 24px));
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .row {
+    gap: 4px;
+  }
+
+  .tile {
+    font-size: clamp(1.35rem, 7vw, 1.9rem);
   }
 }

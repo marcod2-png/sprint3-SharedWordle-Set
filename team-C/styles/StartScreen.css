@@ -37,7 +37,11 @@
     left: 50%;
     transform: translate(-50%, -50%);
     width: 400px;
-    height: 270px;
+    height: auto;
+    min-height: 270px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    padding-bottom: 16px;
     background: white;
     box-shadow: 0 5px 30px rgba(0, 0, 0, 0.25);
     border: 1px solid black;
@@ -73,7 +77,8 @@
     margin: 0;
 }
 
-.signupPopup{
+.signupPopup,
+.serverPopup {
     opacity: 0;
     transition: 0.5s;
     position: fixed;
@@ -108,13 +113,6 @@
     display: inline-block;
     color: black;
 }
-
-/*
-.exitButton:hover{
-    background-color: black;
-    color: white;
-}
-*/
 
 body {
     background-color: #e3e3e1;
@@ -190,7 +188,8 @@ h2 {
     transition: 0.5s;
 }
 
-.signupPopup.active {
+.signupPopup.active,
+.serverPopup.active {
     top: 50%;
     visibility: visible;
     opacity: 1;
@@ -210,4 +209,73 @@ h2 {
 .top {
     justify-content: right;
     text-align: right;
+}
+
+/* Reuse the play popup for invitation controls. */
+.popup:has(#invite-controls:not([hidden])),
+.popup:has(#online-controls:not([hidden])) {
+    height: auto;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+}
+#invite-controls { border: 0; margin: 0; min-width: 0; }
+#invite-id { width: 95%; box-sizing: border-box; }
+#online-controls { border: 0; margin: 0; min-width: 0; }
+#online-controls [data-online] { min-width: 132px; }
+#cancelMatchButton[hidden] { display: none; }
+.accountStatus {
+    margin: 8px 0 2px;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 600px) {
+    .centeredItems {
+        min-height: 100dvh;
+        padding: 24px 16px;
+    }
+
+    .centeredItems img {
+        width: 72px;
+        height: auto;
+    }
+
+    .centeredItems h1 {
+        font-size: clamp(2rem, 10vw, 3rem);
+    }
+
+    .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 300px;
+    }
+
+    .popup,
+    .loginPopup,
+    .signupPopup,
+    .serverPopup {
+        box-sizing: border-box;
+        width: calc(100vw - 24px);
+        max-width: 400px;
+        height: auto;
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        padding: 0 14px 18px;
+    }
+
+    .loginPopup input,
+    .signupPopup input,
+    .serverPopup input {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .exitButton {
+        width: 44px;
+        height: 44px;
+        font-size: 34px;
+    }
 }
