@@ -42,4 +42,317 @@
 
 .keyboard-Container {
   text-align: center;
+  position: relative;
+  background-color: transparent;
+}
+
+
+/*CSS for handling spanish accent popup screen */
+
+.accent-popup{
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 220px;
+  min-height: 160px;
+  box-sizing: border-box;
+  background-color: white;
+  color: black;
+  border: 2px solid #555;
+  border-radius: 12px;
+  padding: 35px 15px 20px;
+
+  box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+  z-index: 1001;
+  text-align: center;
+}
+
+.accent-popup[hidden]{
+  display: none;
+}
+
+#accent-options{
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 15px;
+}
+
+#accent-options button{
+  width: 45px;
+  height: 45px;
+  padding: 5px;
+  font-size: 22px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#close-accent-popup{
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #eee;
+  color: black;
+  border: 1px solid #888;
+  border-radius: 5px;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.accent-overlay{
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0,0,0,0.25);
+  z-index: 1000;
+}
+
+.accent-overlay[hidden]{
+  display: none;
+}
+
+.spanish-keyboard-tip{
+  position: absolute;
+  left: calc(50% + 330px);
+  top: 0;
+  width: 180px;
+  padding: 32px 12px 12px;
+  background-color: lightblue;
+  color: darkblue;
+  border: 1px solid gray;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.spanish-keyboard-tip p{
+  margin: 8px 0;
+}
+
+.spanish-keyboard-tip[hidden]{
+  display: none;
+}
+
+#close-keyboard-tip{
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background-color: lightblue;
+  color: darkblue;
+  border: none;
+  border-radius: 4px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/*dark mode for Spanish accent popup*/
+.dark-mode .accent-popup{
+  background-color: #252525;
+  color: white;
+  border-color: #666;
+}
+
+.dark-mode #accent-options button{
+  background-color: #444;
+  color: white;
+  border: 1px solid #777;
+}
+
+.dark-mode #close-accent-popup{
+  background-color: #444;
+  color: white;
+  border-color: #777;
+}
+
+.native-keyboard-input {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  font-size: 16px;
+  caret-color: transparent;
+}
+
+.native-keyboard-spacer {
+  height: 0;
+  pointer-events: none;
+}
+
+.mobile-letter-clues {
+  display: none;
+}
+
+html[data-theme="dark"] body.native-keyboard-mode .mobile-letter-clues {
+  border-color: #565758;
+  background-color: #000;
+  box-shadow: 0 3px 8px rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="dark"] .mobile-letter-clues__header {
+  color: #fff;
+}
+
+html[data-theme="dark"] .mobile-letter-clues__toggle {
+  background-color: #565758;
+  color: #fff;
+}
+
+body.native-keyboard-mode:not(.onscreen-keyboard-only):not(.mobile-keyboard-expanded) .keyboard-Container > :not(.spanish-keyboard-tip) {
+  display: none;
+}
+
+body.native-keyboard-mode .spanish-keyboard-tip {
+  position: relative;
+  inset: auto;
+  box-sizing: border-box;
+  width: min(390px, calc(100% - 24px));
+  margin: 8px auto;
+}
+
+body.native-keyboard-mode:not(.onscreen-keyboard-only) .mobile-letter-clues {
+  display: block;
+  position: sticky;
+  top: 4px;
+  z-index: 20;
+  width: min(390px, calc(100vw - 16px));
+  margin: 6px auto 4px;
+  padding: 5px 8px 7px;
+  border: 1px solid var(--color-tone-4);
+  border-radius: 6px;
+  background-color: var(--color-background);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+}
+
+body.onscreen-keyboard-only .mobile-letter-clues {
+  display: none;
+}
+
+body.mobile-keyboard-expanded .mobile-letter-clues__letters {
+  display: none;
+}
+
+body.mobile-keyboard-expanded .mobile-letter-clues__header {
+  margin-bottom: 0;
+}
+
+body.mobile-keyboard-expanded .mobile-letter-clues {
+  padding-bottom: 5px;
+}
+
+.mobile-letter-clues:not(.has-clues) .mobile-letter-clues__letters {
+  display: none;
+}
+
+.mobile-letter-clues:not(.has-clues) .mobile-letter-clues__header {
+  margin-bottom: 0;
+}
+
+.mobile-letter-clues__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  margin-bottom: 4px;
+  color: var(--color-tone-1);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mobile-letter-clues__toggle {
+  min-width: 66px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--color-tone-4);
+  color: var(--color-tone-1);
+  font: 700 11px Arial, sans-serif;
+}
+
+.mobile-letter-clues__letters {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.mobile-letter-clues__letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  border-radius: 3px;
+  color: #fff;
+  font: 700 12px Arial, sans-serif;
+}
+
+.mobile-letter-clues__letter[data-state="correct"] {
+  background-color: #6aaa64;
+}
+
+.mobile-letter-clues__letter[data-state="present"] {
+  background-color: #c9b458;
+}
+
+.mobile-letter-clues__letter[data-state="absent"] {
+  background-color: #787c7e;
+}
+
+.high-contrast-mode .mobile-letter-clues__letter[data-state="correct"] {
+  background-color: #f5793a;
+  color: #000;
+}
+
+.high-contrast-mode .mobile-letter-clues__letter[data-state="present"] {
+  background-color: #85c0f9;
+  color: #000;
+}
+
+body.onscreen-keyboard-only .native-keyboard-input {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .keyboard-Container {
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .button,
+  .enterButton,
+  .deleteButton {
+    height: 44px;
+    margin: 1px;
+    padding: 0;
+  }
+
+  .button {
+    width: clamp(28px, 8.2vw, 40px);
+    font-size: clamp(12px, 3.5vw, 16px);
+    line-height: normal;
+  }
+
+  .enterButton,
+  .deleteButton {
+    width: clamp(48px, 15vw, 70px);
+    font-size: clamp(10px, 3vw, 13px);
+    line-height: normal;
+  }
 }

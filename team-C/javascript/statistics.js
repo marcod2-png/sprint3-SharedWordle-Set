@@ -13,18 +13,12 @@ updateStatistics(mockStats);
 
 //updates the statistics page using data
 function updateStatistics(stats){
-
     //update player statistics
     document.getElementById("games-played").textContent = stats.gamesPlayed;
-
     document.getElementById("win-rate").textContent = stats.winRate + "%";
-
     document.getElementById("current-streak").textContent = stats.currentStreak;
-
     document.getElementById("max-streak").textContent = stats.maxStreak;
-
     document.getElementById("total-wins").textContent = stats.totalWins;
-
     document.getElementById("total-losses").textContent = stats.totalLosses;
 
     //update guess distribution 
@@ -33,7 +27,6 @@ function updateStatistics(stats){
 
 //creates the guess graph
 function updateGuessDistribution(distribution){
-
     const chart = document.getElementById("guess-chart");
 
     //remove any previous bars before updating
@@ -43,7 +36,6 @@ function updateGuessDistribution(distribution){
     const maxCount = Math.max(1,...distribution);
 
     for(let i=0; i<6;i++){
-
         const count = distribution[i] ?? 0;
 
         //create column
@@ -70,7 +62,6 @@ function updateGuessDistribution(distribution){
 }
 
 //Options Popup
-
 //Create variables for popup
 const container = document.querySelector('.container');
 const popup = document.querySelector('.optionsPopup');
@@ -130,11 +121,9 @@ function darkMode() {
 
 //Function to activate high contrast mode when checked
 function highContrastMode() {
-
     var checkbox = document.getElementById("highContrast");
 
     if (checkbox.checked == true) {
-
         document.body.classList.add("high-contrast-mode");
     }
     else {
@@ -159,19 +148,34 @@ if (savedHighContrast !== null) {
 const signoutButton = document.getElementById('signout');
 
 if (localStorage.getItem("triggered") == "true") {
-
   signoutButton.classList.toggle('active');
-
 }
 
 function signoutFunction(event) {
-
+  WordleApi.clearSession();
   signoutButton.classList.remove('active');
-
   localStorage.setItem('triggered', 'false');
-
-
 }
 
+//infomation button
+const infoButton = document.getElementById('infoButton');
+const infoExit = document.getElementById('infoExit')
+const infoPopup = document.querySelector('.infoPopup')
+
+function openInfo() {
+    if (!container.classList.contains("active")){
+        container.classList.toggle('active');
+        infoPopup.classList.toggle('active');
+    };
+}
+
+function closeInfo() {
+    if (container.classList.contains("active")){
+        container.classList.toggle('active');
+        infoPopup.classList.toggle('active');
+    };
+}
 
 signoutButton.addEventListener('click', signoutFunction);
+infoButton.addEventListener('click', openInfo);
+infoExit.addEventListener('click', closeInfo);

@@ -425,3 +425,42 @@ input:checked + .slider:before {
     color: white;
 
 }
+
+@media (max-width: 400px) {
+  .container h1 {
+    font-size: 30px;
+  }
+
+  .container > h2 {
+    padding: 0 10px;
+    font-size: 16px;
+    text-align: center;
+  }
+
+  .calendar {
+    box-sizing: border-box;
+    width: calc(100vw - 20px);
+    padding: 8px;
+  }
+
+  .month-year {
+    width: 120px;
+    font-size: 17px;
+  }
+
+  .calendar-dates {
+    gap: 2px;
+  }
+
+  .day-name {
+    padding: 3px 0;
+    font-size: 12px;
+  }
+
+  .date {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    padding: 0;
+  }
+}

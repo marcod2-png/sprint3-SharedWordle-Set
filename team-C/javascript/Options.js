@@ -35,21 +35,16 @@ const toggle = () => {
 playButton.addEventListener('click', toggle);
 exitButton.addEventListener('click', toggle);
 
-
 //Function to activate dark mode when checked
 function darkMode() {
-
     var checkbox = document.getElementById("darkTheme");
     document.documentElement.dataset.theme = checkbox.checked ? "dark" : "light";
 
     if (checkbox.checked == true) {
-    
         document.body.classList.add("dark-mode");
-
     }
     else {
         document.body.classList.remove("dark-mode");
-       
     }
 
     saveOption(OPTION_KEYS.darkMode, checkbox.checked);
@@ -57,11 +52,9 @@ function darkMode() {
 
 //Function to activate high contrast mode when checked
 function highContrastMode() {
-
     var checkbox = document.getElementById("highContrast");
 
     if (checkbox.checked == true) {
-
         document.body.classList.add("high-contrast-mode");
     }
     else {
@@ -75,6 +68,13 @@ function highContrastMode() {
 function disableKeys() {
     var checkbox = document.getElementById("keyboardElement");
     saveOption(OPTION_KEYS.keyboardOnly, checkbox.checked);
+    document.body.classList.toggle("onscreen-keyboard-only", checkbox.checked);
+    if (window.WordleInput && window.WordleInput.refreshMode) {
+        window.WordleInput.refreshMode();
+        if (!checkbox.checked && window.WordleInput.focusNativeKeyboard) {
+            window.WordleInput.focusNativeKeyboard();
+        }
+    }
 }
 
 var savedDarkMode = readOption(OPTION_KEYS.darkMode);
@@ -91,4 +91,27 @@ if (savedHighContrast !== null) {
 }
 if (savedKeyboardOnly !== null) {
     document.getElementById("keyboardElement").checked = savedKeyboardOnly === "true";
+    disableKeys();
 }
+
+//infomation button
+const infoButton = document.getElementById('infoButton');
+const infoExit = document.getElementById('infoExit')
+const infoPopup = document.querySelector('.infoPopup')
+
+function openInfo() {
+    if (!container.classList.contains("active")){
+        container.classList.toggle('active');
+        infoPopup.classList.toggle('active');
+    };
+}
+
+function closeInfo() {
+    if (container.classList.contains("active")){
+        container.classList.toggle('active');
+        infoPopup.classList.toggle('active');
+    };
+}
+
+infoButton.addEventListener('click', openInfo);
+infoExit.addEventListener('click', closeInfo);
