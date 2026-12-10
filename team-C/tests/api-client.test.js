@@ -138,6 +138,22 @@ test("unauthenticated requests fail before hitting the network", async () => {
   assert.equal(h.calls.length, 0);
 });
 
+test("defaults to the deployed Team A URL when no override is saved", () => {
+  const stored = new Map();
+  const window = {
+    localStorage: {
+      getItem: key => stored.has(key) ? stored.get(key) : null,
+      setItem: (key, value) => stored.set(key, String(value)),
+      removeItem: key => stored.delete(key),
+    },
+    fetch: async () => {
+      throw new Error("No network request expected");
+    },
+  };
+  vm.runInNewContext(source, { window, Date, Promise, Number, String, Boolean, Error, JSON, encodeURIComponent });
+  assert.equal(window.WordleApi.getBaseUrl(), "https://shared-state-wordle.onrender.com");
+});
+
 test("signout invalidates an in-flight login response", async () => {
   const stored = new Map();
   let resolveFetch;
@@ -213,4 +229,55 @@ test("an invalid successful login response is not treated as authenticated", asy
   const h = harness({"/users/login": {body: {username: "alice"}}});
   await assert.rejects(h.api.login({username: "alice", password: "secret"}), /Invalid login response/);
   assert.equal(h.api.isAuthenticated(), false);
+});
+
+
+test("signup, language, history and guesses use Team A v1 routes", async () => {
+  const h = harness({
+    "/users": {status: 201, body: {player_id: "player-a", username: "alice"}},
+    "/users/edit/language": {body: {lang_code: "esp"}},
+    "/users/history": {body: {player_id: "player-a", games: []}},
+    ["/games/" + UUID + "/guess"]: {status: 201, body: {feedback: "GGGGG"}},
+  });
+  await h.api.register({username: "alice", email: "alice@example.org", password: "password"});
+  assert.equal(h.calls[0].options.headers.Authorization, undefined);
+  assert.equal(h.api.isAuthenticated(), false);
+  h.api.saveSession(AUTH);
+  await h.api.setLanguage("es");
+  await h.api.getHistory();
+  await h.api.submitGuess(UUID, "acuñe", "esp");
+  assert.equal(JSON.parse(h.calls[1].options.body).lang_code, "esp");
+  assert.equal(h.calls[2].options.method, "POST");
+  assert.equal(JSON.parse(h.calls[3].options.body).guess, "acuNe");
+  assert.equal(h.calls[3].options.headers.Authorization, "Bearer test-token");
+});
+test("expired token is refreshed once for concurrent calls, retaining identity and game", async () => {
+  const h = harness({
+    "/users/refresh": {body: {access_token: "new-token", refresh_token: "new-refresh", expires_at: 4102444800}},
+    ["/games/" + UUID]: {body: STARTED},
+    "/users/history": {body: {games: []}},
+  });
+  h.api.saveSession({...AUTH, expires_at: 1});
+  assert.equal(h.api.isAuthenticated(), true);
+  await Promise.all([h.api.getGame(UUID), h.api.getHistory()]);
+  assert.equal(h.calls.filter(c => c.pathname === "/users/refresh").length, 1);
+  assert.equal(h.calls[0].options.headers.Authorization, undefined);
+  assert.equal(JSON.parse(h.calls[0].options.body).refresh_token, "refresh-token");
+  assert.equal(h.calls[1].options.headers.Authorization, "Bearer new-token");
+  assert.equal(h.api.getSession().user_id, "player-a");
+  assert.equal(h.api.getSavedGameId(), UUID);
+});
+test("invalid refresh clears the expired session", async () => {
+  const h = harness({"/users/refresh": {status: 401, body: {error: "Invalid refresh token"}}});
+  h.api.saveSession({...AUTH, expires_at: 1});
+  await assert.rejects(h.api.getHistory(), error => error.status === 401);
+  assert.equal(h.api.getSession(), null);
+  assert.equal(h.api.isAuthenticated(), false);
+});
+test("Spanish game state converts wire accents for the existing renderer", () => {
+  const h = harness();
+  const state = h.api.normalizeGame({...STARTED, language: "esp",
+    guesses: [{attempt_num: 1, word: "acuNe", feedback: "GBBBG"}], answer: "aviOn"});
+  assert.equal(state.guesses[0].word, "acuñe");
+  assert.equal(state.answer, "avión");
 });

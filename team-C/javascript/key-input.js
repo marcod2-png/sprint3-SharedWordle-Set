@@ -289,6 +289,12 @@
       return;
     }
 
+    // The existing input handler delegates online validation to Team A.
+    if (window.WordleOnline) {
+      window.WordleOnline.submitGuess(letters.join(""));
+      return;
+    }
+
     //converting the letter array into a word
     var guess = letters.join("").toUpperCase();
 
@@ -524,7 +530,7 @@
   document.addEventListener("pointerdown", function(event){
     var button = event.target.closest(".keyboard-Container button");
 
-    if(!button || !spanish || !accentPopup.hidden) return;
+    if(!button || !spanish || locked || waiting || !accentPopup.hidden) return;
 
     var letter = button.textContent.trim().toLowerCase();
 
@@ -599,6 +605,26 @@
       focusNativeKeyboard();
     },
     refreshMode: refreshInputMode,
+    setLanguage: function (language) {
+      var nextSpanish = window.WordleApi.isSpanish(language);
+      if (spanish === nextSpanish) return;
+      spanish = nextSpanish;
+      if (spanishKeyboardTip) spanishKeyboardTip.hidden = !spanish;
+      resetAccentHold();
+      closeAccentPopup();
+    },
+    setWaiting: function (value) {
+      if (waiting === Boolean(value)) return;
+      waiting = Boolean(value);
+      if (waiting) {
+        resetAccentHold();
+        closeAccentPopup();
+        clearTimeout(screenHoldTimer);
+        screenHeldButton = null;
+        ignoreNextClick = false;
+        if (nativeInput) nativeInput.blur();
+      } else focusNativeKeyboard();
+    },
   };
 
   render();

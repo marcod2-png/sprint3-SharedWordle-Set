@@ -2,6 +2,7 @@
 const container = document.querySelector('.container');
 const popup = document.querySelector('.popup');
 const playButton = document.getElementById('playButton');
+const returnToGameButton = document.getElementById('returnToGameButton');
 const exitButton = document.getElementById('exitButton');
 const popupTitle = document.getElementById("language-popup-title");
 const popupDescription = document.getElementById("language-popup-description");
@@ -19,12 +20,9 @@ const signupButton = document.getElementById('signupButton');
 const loginPopup = document.querySelector('.loginPopup');
 const signupPopup = document.querySelector('.signupPopup');
 
-const serverPopup = document.querySelector('.serverPopup');
-const serverSettingsButton = document.getElementById("serverSettingsButton");
 const serverForm = document.getElementById("serverForm");
 const apiBaseUrl = document.getElementById("apiBaseUrl");
 const serverStatus = document.getElementById("serverStatus");
-const exitServer = document.getElementById("exitServer");
 
 const accountStatus = document.getElementById("accountStatus");
 const signOutStart = document.getElementById("signOutStart");
@@ -42,6 +40,7 @@ const password = document.getElementById('password');
 const finalSignup = document.getElementById('signupSubmit');
 const signupUsername = document.getElementById('signupUsername');
 const signupPassword = document.getElementById('signupPassword');
+const signupEmail = document.getElementById('signupEmail');
 
 let selectedLanguage = null;
 let selectedMode = null;
@@ -53,6 +52,7 @@ let queueGeneration = 0;
 let inviteTimer = null;
 let inviteGeneration = 0;
 let panelGeneration = 0;
+let returnGameGeneration = 0;
 
 function clearSavedGame() {
     try {
@@ -104,12 +104,36 @@ function updateAccountStatus() {
     signOutStart.hidden = !session;
 }
 
+async function refreshReturnToGame() {
+    const generation = ++returnGameGeneration;
+    returnToGameButton.hidden = true;
+    returnToGameButton.removeAttribute("data-game-id");
+
+    if (!WordleApi.isAuthenticated()) return;
+    const requestedGameId = new URLSearchParams(window.location.search).get("returnGame");
+    const gameId = requestedGameId || WordleApi.getSavedGameId();
+    if (!GAME_ID_PATTERN.test(String(gameId || ""))) return;
+
+    try {
+        const game = await WordleApi.getGame(gameId);
+        if (generation !== returnGameGeneration || !game) return;
+        if (game.status !== "waiting" && game.status !== "started") return;
+        returnToGameButton.dataset.gameId = game.gameId;
+        returnToGameButton.hidden = false;
+    } catch (error) {
+        if (error.status === 403 || error.status === 404) {
+            WordleApi.clearSavedGameId();
+        }
+        // Hide the button when the active game cannot be verified.
+    }
+}
+
 function goToOnlineGame(gameId) {
     if (!GAME_ID_PATTERN.test(String(gameId || ""))) {
         onlineStatus.textContent = "Team A returned an invalid game ID.";
         return;
     }
-    window.location.assign("index.html?mode=human&game=" + encodeURIComponent(gameId));
+    window.location.assign("game.html?mode=human&game=" + encodeURIComponent(gameId));
 }
 
 function stopQueuePolling() {
@@ -198,28 +222,6 @@ function closeSelector() {
     if (container.classList.contains("active")) toggle();
 }
 
-function openServerSettings() {
-    panelGeneration += 1;
-    stopQueuePolling();
-    stopInvitePolling();
-    apiBaseUrl.value = WordleApi.getBaseUrl();
-    serverStatus.textContent = apiBaseUrl.value
-        ? "Current server: " + apiBaseUrl.value
-        : "No backend URL configured.";
-    container.classList.add("active");
-    serverPopup.classList.add("active");
-}
-
-function closeServerSettings() {
-    panelGeneration += 1;
-    serverPopup.classList.remove("active");
-    if (!popup.classList.contains("active") &&
-        !loginPopup.classList.contains("active") &&
-        !signupPopup.classList.contains("active")) {
-        container.classList.remove("active");
-    }
-}
-
 function showPlayTypeStep(language) {
     selectedLanguage = language;
     selectedMode = null;
@@ -238,8 +240,8 @@ function showPlayTypeStep(language) {
     delete playChoices[0].dataset.difficulty;
     delete playChoices[1].dataset.difficulty;
     delete playChoices[2].dataset.difficulty;
-    playChoices[0].href = `index.html?lang=${selectedLanguage}&mode=human`;
-    playChoices[1].href = `index.html?lang=${selectedLanguage}&mode=cpu`;
+    playChoices[0].href = `game.html?lang=${selectedLanguage}&mode=human`;
+    playChoices[1].href = `game.html?lang=${selectedLanguage}&mode=cpu`;
     playChoices[2].href = "#";
 }
 
@@ -255,7 +257,7 @@ function showDifficultyStep() {
         delete choice.dataset.language;
         delete choice.dataset.mode;
         choice.dataset.difficulty = difficulties[index];
-        choice.href = `index.html?lang=${selectedLanguage}&mode=cpu&difficulty=${difficulties[index]}`;
+        choice.href = `game.html?lang=${selectedLanguage}&mode=cpu&difficulty=${difficulties[index]}`;
     });
 }
 
@@ -329,7 +331,8 @@ async function restoreQueueState() {
         const result = await WordleApi.getMatchmaking();
         if (generation !== queueGeneration || onlineControls.hidden) return;
         if (result && result.game_id) {
-            goToOnlineGame(result.game_id);
+            showQueueState(false);
+            onlineStatus.textContent = "You have an active game. Select Resume Game.";
             return;
         }
         if (result && result.queued) {
@@ -487,6 +490,10 @@ inviteControls.addEventListener("click", async (event) => {
             inviteId.value = "";
             inviteStatus.textContent = "Invitation cancelled.";
         } else {
+            if (action === "create") {
+                await WordleApi.setLanguage(selectedLanguage || localStorage.getItem("shared-wordle-language") || "en");
+                if (requestGeneration !== panelGeneration) return;
+            }
             const game = await (action === "create" ? WordleApi.createGame() :
                 action === "join" ? WordleApi.joinGame(id) : WordleApi.getGame(id));
             if (requestGeneration !== panelGeneration) return;
@@ -508,6 +515,8 @@ onlineControls.addEventListener("click", async (event) => {
     onlineStatus.textContent = "Contacting Team A...";
     try {
         if (button.dataset.online === "match") {
+            await WordleApi.setLanguage(selectedLanguage || localStorage.getItem("shared-wordle-language") || "en");
+            if (requestGeneration !== panelGeneration || matchGeneration !== queueGeneration) return;
             const result = await WordleApi.joinMatchmaking();
             if (requestGeneration !== panelGeneration || matchGeneration !== queueGeneration) return;
             if (result && result.game_id) {
@@ -592,6 +601,7 @@ async function login(event) {
 
         localStorage.setItem('triggered', 'true');
         updateAccountStatus();
+        refreshReturnToGame();
         if (requestGeneration !== panelGeneration) return;
 
         loginPopup.classList.remove('active');
@@ -619,13 +629,35 @@ async function login(event) {
 }
 
 //Add a function that only triggers the login button when both fields are filled
-function signup(event) {
+async function signup(event) {
     //Prevent the values in the text input to disappear when clicking the button
     event.preventDefault();
     document.getElementById("signupWarning").innerHTML = "";
 
     if (signupUsername.value.trim() != '' && signupPassword.value.trim() != '') {
-        document.getElementById("signupWarning").textContent = "Account creation is not available from Team A yet.";
+        if (!signupEmail.value.trim()) {
+            document.getElementById("signupWarning").textContent = "Please enter your email.";
+            return;
+        }
+        if (finalSignup.disabled) return;
+        finalSignup.disabled = true;
+        const credentials = { username: signupUsername.value.trim(), password: signupPassword.value };
+        const generation = panelGeneration;
+        try {
+            await WordleApi.register({ ...credentials, email: signupEmail.value.trim(),
+                lang_code: WordleApi.isSpanish(localStorage.getItem("shared-wordle-language")) ? "esp" : "eng" });
+            if (generation !== panelGeneration) return;
+            signupUsername.value = signupEmail.value = signupPassword.value = "";
+            closeSignup();
+            openLogin();
+            username.value = credentials.username;
+            password.value = credentials.password;
+            await login(event);
+        } catch (error) {
+            if (generation === panelGeneration) document.getElementById("signupWarning").textContent = error.message;
+        } finally {
+            finalSignup.disabled = false;
+        }
     }
     else {
         document.getElementById("signupWarning").innerHTML = "Please enter a valid username/email and password";
@@ -637,24 +669,6 @@ function signup(event) {
 
 //Bring date to html
 document.getElementById("currentDate").innerHTML = formattedDate;
-//infomation button
-const infoButton = document.getElementById('infoButton');
-const infoExit = document.getElementById('infoExit')
-const infoPopup = document.querySelector('.infoPopup')
-
-function openInfo() {
-    if (!container.classList.contains("active")){
-        container.classList.toggle('active');
-        infoPopup.classList.toggle('active');
-    };
-}
-
-function closeInfo() {
-    if (container.classList.contains("active")){
-        container.classList.toggle('active');
-        infoPopup.classList.toggle('active');
-    };
-}
 
 //Let button presses function
 playButton.addEventListener('click', openSelector);
@@ -666,25 +680,35 @@ exitLogin.addEventListener('click', closeLogin);
 signupButton.addEventListener('click', openSignup);
 exitSignup.addEventListener('click', closeSignup);
 
-infoButton.addEventListener('click', openInfo);
-infoExit.addEventListener('click', closeInfo);
-
-serverSettingsButton.addEventListener("click", openServerSettings);
-exitServer.addEventListener("click", function (event) {
+returnToGameButton.addEventListener("click", function (event) {
     event.preventDefault();
-    closeServerSettings();
+    if (returnToGameButton.dataset.gameId) {
+        goToOnlineGame(returnToGameButton.dataset.gameId);
+    }
 });
-serverForm.addEventListener("submit", function (event) {
-    event.preventDefault();
+
+function saveServerUrl() {
     try {
         const baseUrl = WordleApi.configure(apiBaseUrl.value.trim());
         updateAccountStatus();
+        refreshReturnToGame();
         serverStatus.textContent = baseUrl
             ? "Server saved. Sign in to use online play."
             : "Server URL cleared.";
     } catch (error) {
         serverStatus.textContent = apiErrorMessage(error);
     }
+}
+
+serverForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    saveServerUrl();
+});
+apiBaseUrl.addEventListener("change", saveServerUrl);
+apiBaseUrl.addEventListener("focus", function () {
+    window.setTimeout(function () {
+        apiBaseUrl.scrollIntoView({ block: "nearest" });
+    }, 250);
 });
 signOutStart.addEventListener("click", function () {
     panelGeneration += 1;
@@ -693,6 +717,8 @@ signOutStart.addEventListener("click", function () {
     if (queueActive) WordleApi.leaveMatchmaking().catch(function () {});
     queueActive = false;
     WordleApi.clearSession();
+    returnGameGeneration += 1;
+    returnToGameButton.hidden = true;
     localStorage.setItem("triggered", "false");
     updateAccountStatus();
     document.getElementById("success").textContent = "Signed out";
@@ -705,3 +731,9 @@ finalLogin.addEventListener('click', login);
 finalSignup.addEventListener('click', signup);
 
 updateAccountStatus();
+apiBaseUrl.value = WordleApi.getBaseUrl();
+serverStatus.textContent = apiBaseUrl.value
+    ? "Current server: " + apiBaseUrl.value
+    : "No backend URL configured.";
+refreshReturnToGame();
+window.addEventListener("pageshow", refreshReturnToGame);

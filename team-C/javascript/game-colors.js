@@ -6,10 +6,7 @@
   if (!window.WordleCpu) return;
   if (!window.WordleRenderer) return;
 
-  var ORDINALS = ["th", "st", "nd", "rd"];
   var FEEDBACK_CODE = { absent: "b", present: "y", correct: "g" };
-  var FLIP_STAGGER_MS = 300;
-  var CPU_TYPE_DELAY_MS = 180;
   var FIRST_CPU_ROW = 1;
   var LANGUAGE_KEY = "shared-wordle-language";
   var MODE_KEY = "shared-wordle-mode";
@@ -185,12 +182,6 @@
     submitGuess: submitGameGuess,
   };
 
-  function ordinal(value) {
-    var remainder = value % 100;
-    var suffix = ORDINALS[(remainder - 20) % 10] || ORDINALS[remainder] || ORDINALS[0];
-    return value + suffix;
-  }
-
   function paintKeys() {
     window.WordleRenderer.paintKeyboard(keyStates);
   }
@@ -202,152 +193,29 @@
     keyStates = window.WordleRenderer.renderGuesses(rows, guesses);
   }
 
-  function finishTile(tile, letter, state, column) {
-    window.WordleRenderer.applyTile(tile, letter, state, column);
-    window.WordleRenderer.mergeKeyState(keyStates, letter, state);
-  }
-
-  function labelTile(tile, letter, state, column) {
-    window.WordleRenderer.applyTile(tile, letter, state, column);
-  }
-
   function typeWord(index, word, onComplete) {
-    var tiles = rows[index].querySelectorAll('[data-testid="tile"]');
-    var reducedMotion = window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) {
-      for (var i = 0; i < tiles.length; i += 1) {
-        tiles[i].textContent = word[i].toUpperCase();
-        tiles[i].setAttribute("data-state", "tbd");
-        tiles[i].setAttribute(
-          "aria-label",
-          ordinal(i + 1) + " letter, " + word[i].toUpperCase(),
-        );
-      }
-      if (onComplete) onComplete();
-      return;
-    }
-
-    var position = 0;
-    function typeNextLetter() {
-      if (finished) return;
-      if (typeof KeyboardEvent === "function") {
-        document.dispatchEvent(new KeyboardEvent("keydown", { key: word[position] }));
-      }
-      var tile = tiles[position];
-      tile.textContent = word[position].toUpperCase();
-      tile.setAttribute("data-state", "tbd");
-      tile.setAttribute("data-animation", "pop");
-      tile.setAttribute(
-        "aria-label",
-        ordinal(position + 1) + " letter, " + word[position].toUpperCase(),
-      );
-      position += 1;
-
-      if (position < word.length) {
-        window.setTimeout(typeNextLetter, CPU_TYPE_DELAY_MS);
-      } else {
-        window.setTimeout(function () {
-          if (onComplete) onComplete();
-        }, CPU_TYPE_DELAY_MS);
-      }
-    }
-    typeNextLetter();
-  }
-
-  function bounceWinningRow(index, onComplete) {
-    var wrappers = rows[index].querySelectorAll(".tile-wrapper");
-    var completed = false;
-
-    function complete() {
-      if (completed) return;
-      completed = true;
-      if (onComplete) onComplete();
-    }
-
-    window.setTimeout(complete, 1000 + wrappers.length * 100);
-
-    for (var i = 0; i < wrappers.length; i += 1) {
-      var wrapper = wrappers[i];
-      wrapper.style.animationDelay = (i * 100) + "ms";
-      wrapper.addEventListener("animationend", function (event) {
-        var current = event.currentTarget;
-        if (event.animationName !== "wordle-row-bounce") return;
-        current.removeAttribute("data-animation");
-        current.style.animationDelay = "";
-        if (Array.prototype.indexOf.call(wrappers, current) === wrappers.length - 1) {
-          complete();
+    window.WordleRenderer.typeRow(rows[index], word, {
+      isCancelled: function () { return finished; },
+      onLetter: function (letter) {
+        if (typeof KeyboardEvent === "function") {
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: letter }));
         }
-      });
-      wrapper.setAttribute("data-animation", "win");
-    }
+      },
+    }).then(function (completedTyping) {
+      if (completedTyping && onComplete) onComplete();
+    });
   }
 
   function paintRow(index, word, feedback, onComplete) {
-    var tiles = rows[index].querySelectorAll('[data-testid="tile"]');
-    var reducedMotion = window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var remaining = tiles.length;
-    var completed = false;
-
-    function completeRow() {
-      if (completed) return;
-      completed = true;
-      paintKeys();
-      if (word === game.answer && !reducedMotion) {
-        bounceWinningRow(index, onComplete);
-      } else if (onComplete) {
-        onComplete();
-      }
-    }
-
-    function completeTile() {
-      remaining -= 1;
-      if (remaining > 0) return;
-      completeRow();
-    }
-
-    for (var i = 0; i < tiles.length; i += 1) {
-      var letter = word[i];
-      var state = feedback[i];
-      tiles[i].textContent = letter.toUpperCase();
-      tiles[i].setAttribute("data-state", "tbd");
-      tiles[i].setAttribute("data-animation", "idle");
-      tiles[i].setAttribute("aria-label", ordinal(i + 1) + " letter, " + letter.toUpperCase());
-
-      if (reducedMotion) {
-        finishTile(tiles[i], letter, state, i);
-        completeTile();
-        continue;
-      }
-
-      tiles[i].style.animationDelay = (i * FLIP_STAGGER_MS) + "ms";
-      tiles[i].addEventListener("animationend", function (event) {
-        var tile = event.currentTarget;
-        var column = Array.prototype.indexOf.call(tiles, tile);
-        if (event.animationName === "wordle-flip-in") {
-          finishTile(tile, word[column], feedback[column], column);
-          tile.style.animationDelay = "0ms";
-          tile.setAttribute("data-animation", "flip-out");
-        } else if (event.animationName === "wordle-flip-out") {
-          tile.setAttribute("data-animation", "idle");
-          completeTile();
-        }
+    window.WordleRenderer.revealRow(rows[index], word, feedback).then(function (rowStates) {
+      Object.keys(rowStates).forEach(function (letter) {
+        window.WordleRenderer.mergeKeyState(keyStates, letter, rowStates[letter]);
       });
-      tiles[i].setAttribute("data-animation", "flip-in");
-    }
-
-    if (!reducedMotion) {
-      window.setTimeout(function () {
-        if (completed) return;
-        for (var i = 0; i < tiles.length; i += 1) {
-          if (tiles[i].getAttribute("data-state") === "tbd") {
-            finishTile(tiles[i], word[i], feedback[i], i);
-          }
-        }
-        completeRow();
-      }, FLIP_STAGGER_MS * tiles.length + 1000);
-    }
+      paintKeys();
+      if (word === game.answer) return window.WordleRenderer.bounceRow(rows[index]);
+    }).then(function () {
+      if (onComplete) onComplete();
+    });
   }
 
   function playCpuTurn(cpuRow) {

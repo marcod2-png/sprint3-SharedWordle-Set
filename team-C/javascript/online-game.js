@@ -1,4 +1,4 @@
-// Read-only Team A online game view. Team A still owns online guess submission.
+// Server-authoritative Team A online game view.
 (function () {
   "use strict";
 
@@ -14,19 +14,36 @@
   var boardRows = document.querySelectorAll(".board .row");
   var keyboard = document.querySelector(".keyboard-Container");
   var gameId = params.get("game") || (api && api.getSavedGameId());
+  var mainMenuLink = document.querySelector(".online-game-actions a");
+  var leaveGameLink = document.getElementById("signout");
   var gameIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var timer = null;
   var inFlight = false;
   var disposed = false;
   var terminalError = false;
+  var submitting = false;
+  var pendingPoll = null;
+  var latestState = null;
+  var renderedGuesses = null;
+  var renderedGuessCount = null;
+  var resultShown = false;
 
   document.body.classList.add("online-game-mode");
   document.body.dataset.playMode = "human";
   document.title = "Online Wordle";
   if (languageDisplay) languageDisplay.textContent = "Language: —";
   if (statusPanel) statusPanel.hidden = false;
-  if (keyboard) keyboard.dataset.onlineDisabled = "true";
   if (window.WordleInput) window.WordleInput.setRow(0, [], true);
+  if (mainMenuLink && gameIdPattern.test(String(gameId || ""))) {
+    mainMenuLink.href = "index.html?returnGame=" + encodeURIComponent(gameId);
+  }
+  if (leaveGameLink) {
+    leaveGameLink.setAttribute("aria-label", "Leave Game");
+    leaveGameLink.title = "Leave Game";
+    if (gameIdPattern.test(String(gameId || ""))) {
+      leaveGameLink.href = "index.html?returnGame=" + encodeURIComponent(gameId);
+    }
+  }
 
   function setStatus(text, error) {
     if (message) {
@@ -50,10 +67,34 @@
     return "Connected";
   }
 
-  function renderGame(state) {
+  async function animateNewGuesses(guesses, previousCount) {
+    window.WordleInput.setWaiting(true);
+    for (var index = previousCount; index < guesses.length; index += 1) {
+      if (disposed) return;
+      var guess = guesses[index];
+      var row = boardRows[index];
+      if (!row) break;
+
+      await window.WordleRenderer.typeRow(row, guess.word, {
+        isCancelled: function () { return disposed; },
+      });
+      await window.WordleRenderer.revealRow(row, guess.word, guess.feedback, {
+        isCancelled: function () { return disposed; },
+      });
+
+      var states = window.WordleRenderer.normalizeFeedback(guess.feedback);
+      if (states.length && states.every(function (state) { return state === "correct"; })) {
+        await window.WordleRenderer.bounceRow(row);
+      }
+    }
+  }
+
+  async function renderGame(state) {
     var gameLang = String(state.language || "").toLowerCase();
     if (languageDisplay) languageDisplay.textContent = "Language: " +
-      (/^(es|spanish)$/.test(gameLang) ? "Spanish" : /^(en|english)$/.test(gameLang) ? "English" : "—");
+      (api.isSpanish(gameLang) ? "Spanish" : /^(en|eng|english)$/.test(gameLang) ? "English" : "—");
+    window.WordleInput.setLanguage(gameLang);
+    latestState = state;
     var players = state.players || [];
     var session = api.getSession();
     var myId = session && session.user_id;
@@ -79,7 +120,7 @@
       heading.textContent = "Online Match";
       turnText = current ? current.username + "'s Turn" : "Waiting for next turn";
       setStatus(current && current.playerId === myId
-        ? "It is your turn. Online guess submission will become available when Team A adds its guess endpoint."
+        ? "It is your turn. Enter a five-letter guess."
         : "Waiting for " + (current ? current.username : "the other player") + ".");
     } else if (state.status === "finished") {
       heading.textContent = "Game Complete";
@@ -95,7 +136,34 @@
 
     window.WordlePlayerView.render(names, statuses, turnText);
     if (identifier) identifier.textContent = state.gameId || gameId || "No game selected";
-    renderBoard(state);
+    var count = state.guesses.length;
+    var myTurn = state.status === "started" && current && current.playerId === myId && count < boardRows.length;
+    var input = window.WordleInput.getState();
+    var orderedGuesses = state.guesses.slice().sort(function (left, right) {
+      return Number(left.attemptNumber) - Number(right.attemptNumber);
+    });
+    var signature = JSON.stringify(orderedGuesses);
+    if (renderedGuesses !== signature) {
+      if (renderedGuessCount !== null &&
+          orderedGuesses.length > renderedGuessCount &&
+          orderedGuesses.length <= boardRows.length) {
+        await animateNewGuesses(orderedGuesses, renderedGuessCount);
+      }
+      if (!disposed) renderBoard(state);
+      renderedGuesses = signature;
+      renderedGuessCount = orderedGuesses.length;
+      if (count < boardRows.length && state.status !== "finished") {
+        window.WordleInput.setRow(count, input.rowIndex === count && myTurn ? input.letters : [], !myTurn);
+      }
+    }
+    window.WordleInput.setWaiting(!myTurn);
+    if (state.status === "finished" && !resultShown) {
+      resultShown = true;
+      var me = players.find(function (player) { return player.playerId === myId; });
+      document.dispatchEvent(new CustomEvent("wordle:gameover", {
+        detail: { online: true, outcome: me && me.result, answer: state.answer, guesses: count },
+      }));
+    }
     return state.status === "waiting" || state.status === "started";
   }
 
@@ -114,8 +182,8 @@
     if (!disposed) timer = window.setTimeout(refresh, delay);
   }
 
-  async function refresh() {
-    if (disposed || inFlight) return;
+  async function refresh(showBusy) {
+    if (disposed || inFlight || submitting) return;
     if (!api) {
       heading.textContent = "Online Unavailable";
       setStatus("The Team A API client did not load.", true);
@@ -139,14 +207,17 @@
 
     terminalError = false;
     inFlight = true;
-    refreshButton.disabled = true;
+    if (showBusy) refreshButton.disabled = true;
     try {
-      var state = await api.getGame(gameId);
-      if (disposed) return;
-      var shouldPoll = renderGame(state);
+      pendingPoll = api.getGame(gameId);
+      var state = await pendingPoll;
+      if (disposed || submitting) return;
+      var shouldPoll = await renderGame(state);
       if (shouldPoll) schedule(document.hidden ? 10000 : 4000);
     } catch (error) {
-      if (disposed) return;
+      if (disposed || submitting) return;
+      latestState = null;
+      window.WordleInput.setWaiting(true);
       heading.textContent = "Connection Unavailable";
       setStatus(describeError(error), true);
       if (error.status === 401 || error.status === 403 || error.status === 404) {
@@ -155,14 +226,44 @@
         schedule(6000);
       }
     } finally {
+      pendingPoll = null;
       inFlight = false;
-      refreshButton.disabled = false;
+      refreshButton.disabled = submitting;
     }
   }
 
+  window.WordleOnline = {
+    submitGuess: async function (word) {
+      var session = api.getSession();
+      if (disposed || submitting || !latestState || latestState.status !== "started" ||
+          !session || latestState.currentTurnId !== session.user_id) return;
+      submitting = true;
+      window.WordleInput.setWaiting(true);
+      clearTimeout(timer);
+      refreshButton.disabled = true;
+      setStatus("Submitting guess...");
+      var failure = null;
+      try {
+        if (pendingPoll) await pendingPoll.catch(function () {});
+        if (disposed || api.getSession()?.user_id !== session.user_id) return;
+        await api.submitGuess(gameId, word, latestState.language);
+      } catch (error) {
+        failure = error;
+      } finally {
+        submitting = false;
+        if (!disposed) {
+          await refresh();
+          if (failure && latestState && latestState.status === "started") {
+            setStatus(failure.message, true);
+          }
+        }
+      }
+    },
+  };
+
   refreshButton.addEventListener("click", function () {
     clearTimeout(timer);
-    refresh();
+    refresh(true);
   });
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden && !disposed && !inFlight) {
@@ -173,6 +274,13 @@
   window.addEventListener("pagehide", function () {
     disposed = true;
     clearTimeout(timer);
+  });
+
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+      disposed = false;
+      refresh();
+    }
   });
 
   if (identifier) identifier.textContent = gameId || "No game selected";

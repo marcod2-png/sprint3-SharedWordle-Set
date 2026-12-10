@@ -56,19 +56,11 @@
   cursor: wait;
 }
 
-body.online-game-mode .keyboard-Container,
-body.online-game-mode .native-keyboard-input,
-body.online-game-mode .mobile-letter-clues__toggle {
-  display: none !important;
-}
-
-body.online-game-mode .mobile-letter-clues__header {
-  justify-content: flex-start;
-}
-
 .dark-mode .online-game-status,
 html[data-theme="dark"] .online-game-status {
+  background: #000;
   border-color: #787c7e;
+  color: #fff;
 }
 
 .dark-mode .online-game-actions button,
@@ -92,5 +84,23 @@ html[data-theme="dark"] .online-game-actions a {
 
   .online-game-status p {
     font-size: 0.9rem;
+  }
+}
+
+@media (min-width: 951px) {
+  body.online-game-mode .player {
+    width: 220px;
+  }
+}
+
+@media (min-width: 1100px) {
+  body.online-game-mode .player {
+    width: 260px;
+  }
+}
+
+@media (min-width: 1200px) {
+  body.online-game-mode .player {
+    width: 300px;
   }
 }

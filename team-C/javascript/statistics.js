@@ -8,8 +8,44 @@ const mockStats = {
     totalWins: 65,
     totalLosses: 35
 };
-//display mock data
-updateStatistics(mockStats);
+// Keep the existing statistics renderer; populate it from Team A's history.
+async function loadStatistics() {
+    const status = document.getElementById("statistics-status");
+    const session = WordleApi.getSession();
+    if (!WordleApi.isAuthenticated()) {
+        status.textContent = "Sign in to see your statistics.";
+        return;
+    }
+    status.textContent = "Loading statistics...";
+    try {
+        const history = await WordleApi.getHistory();
+        if (WordleApi.getSession()?.user_id !== session.user_id) return;
+        const games = history.games.filter(game => game.status === "finished")
+            .sort((a, b) => new Date(a.ended_at || a.created_at) - new Date(b.ended_at || b.created_at));
+        const stats = { gamesPlayed: games.length, totalWins: 0, totalLosses: 0,
+            totalDraws: 0, winRate: 0, currentStreak: 0, maxStreak: 0,
+            guessDistribution: [0,0,0,0,0,0] };
+        for (const game of games) {
+            if (game.result === "win") {
+                stats.totalWins++;
+                stats.currentStreak++;
+                stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
+                const attempt = Math.max(0, ...(game.guesses || []).map(guess => Number(guess.attempt_num) || 0));
+                if (attempt >= 1 && attempt <= 6) stats.guessDistribution[attempt - 1]++;
+            } else {
+                if (game.result === "loss") stats.totalLosses++;
+                if (game.result === "draw") stats.totalDraws++;
+                stats.currentStreak = 0;
+            }
+        }
+        stats.winRate = stats.gamesPlayed ? Math.round(100 * stats.totalWins / stats.gamesPlayed) : 0;
+        updateStatistics(stats);
+        status.textContent = "Online games only.";
+    } catch (error) {
+        status.textContent = error.message;
+    }
+}
+loadStatistics();
 
 //updates the statistics page using data
 function updateStatistics(stats){
@@ -20,6 +56,7 @@ function updateStatistics(stats){
     document.getElementById("max-streak").textContent = stats.maxStreak;
     document.getElementById("total-wins").textContent = stats.totalWins;
     document.getElementById("total-losses").textContent = stats.totalLosses;
+    document.getElementById("total-draws").textContent = stats.totalDraws;
 
     //update guess distribution 
     updateGuessDistribution(stats.guessDistribution);

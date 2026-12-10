@@ -23,6 +23,11 @@
   margin-top: 10px;
 }
 
+.player h2,
+.player .status {
+  overflow-wrap: anywhere;
+}
+
 
 /*Keeping player one on the left and player two on the right*/
 #player1{
