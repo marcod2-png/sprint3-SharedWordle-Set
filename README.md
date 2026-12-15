@@ -41,11 +41,11 @@ Our website first starts you off on the intro/start screen where you're able to 
 
 * Visit the link to gain access to the website: https://shared-multiplayer-wordle.netlify.app/
 * There are two avenues a user can take to play our iteration of Wordle
-  *If a user wants to play against an actual person, whether it be random or someone they know, then they need to either sign into an account or create an account
-    *Once an account has been made, a user can select play, whatever language they desire, then either play against a random human or enter/generate a code to send or receive from another player to directly play against them
-    *Once a game is finished, the user can check both their history and statistics to see it updated with their stats from their previous games
-    *When a user wants to sign out they can head back to the start screen and click the sign out button
-  *If a user wants to play against the CPU and simulate what playing against another person is like then they can directly select play, select their language, then select CPU, and finally which difficulty they want to face
+  * If a user wants to play against an actual person, whether it be random or someone they know, then they need to either sign into an account or create an account
+    * Once an account has been made, a user can select play, whatever language they desire, then either play against a random human or enter/generate a code to send or receive from another player to directly play against them
+    * Once a game is finished, the user can check both their history and statistics to see it updated with their stats from their previous games
+    * When a user wants to sign out they can head back to the start screen and click the sign out button
+  * If a user wants to play against the CPU and simulate what playing against another person is like then they can directly select play, select their language, then select CPU, and finally which difficulty they want to face
 
 
 ## Help
