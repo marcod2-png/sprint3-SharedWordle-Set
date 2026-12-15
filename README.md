@@ -32,23 +32,33 @@ Our website first starts you off on the intro/start screen where you're able to 
 ### Dependencies
 
 * Nothing needs to be installed before running this, the only thing needed is a browser and the web address
+* The website needs to connect to the proper database and the database needs to have the website whitelisted
 * The server needs to be spun up with the database active for data to be stored and displayed
-* pip install -r team-B/requirements.txt
-* (If any team needs to add more information please update accordingly)
 
 ### Executing program
 
-* Running the program is as simple as visiting the link which should take you directly to the start screen and selecting play, which will lead you through a series of preferences
-* Actual multiplayer isn't implemented yet and is only done locally, CPU is more supported at the moment
-* (If any team needs to add more information please update accordingly)
+#### How To Play
+
+*Visit the link to gain access to the website: https://shared-multiplayer-wordle.netlify.app/
+*There are two avenues a user can take to play our iteration of Wordle
+**If a user wants to play against an actual person, whether it be random or someone they know, then they need to either sign into an account or create an account
+***Once an account has been made, a user can select play, whatever language they desire, then either play against a random human or enter/generate a code to send or receive from another player to directly play against them
+***Once a game is finished, the user can check both their history and statistics to see it updated with their stats from their previous games
+***When a user wants to sign out they can head back to the start screen and click the sign out button
+**If a user wants to play against the CPU and simulate what playing against another person is like then they can directly select play, select their language, then select CPU, and finally which difficulty they want to face
+
 
 ## Help
 
 If a user finds themselves stuck in a game or don't know how to restart, they can simply exit out and go back to the start screen to give them a new beginning.
+If a user disconnects then they have the ability to resume a game by going back to the start screen and selecting the new option that appears which says "resume game"
+If a user wants to sign out then they can go back to the start screen and click the newly introduced sign out button which is only available when signed into an account
 
-Certain features, such a history and statistics host static data/information and aren't properly set up at the moment.
+## Known Issues
 
-(If any team needs to add more information please update accordingly)
+If a user forgets either their password or username then there is currently no way for them to send a code to their email to reset it, the only way this can be seen is through direct database access
+If a user wants to change any of their credentials it is currently impossible as there is no built in way unless done directly through the database
+
 
 ## Authors
 
