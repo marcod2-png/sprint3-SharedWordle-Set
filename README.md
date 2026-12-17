@@ -65,7 +65,10 @@ Our website first starts you off on the intro/start screen where you're able to 
 Contributors names
 
 (Team A)
-Put Names Here
+Kamalakar Reddy
+Miguel A. Leon Galicia
+Abrha Kesetebrhan
+Jacob Emde
 
 (Team B)
 Maggie Frisvold
